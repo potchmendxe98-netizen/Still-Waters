@@ -2,7 +2,7 @@
 // Handles offline caching and daily reminder notifications via Periodic Background Sync
 // (where supported) and a fallback Background Sync / message-based scheduler.
 
-const CACHE_NAME = 'still-waters-v2';
+const CACHE_NAME = 'still-waters-v9';
 const APP_SHELL = ['./index.html', './manifest.json'];
 
 self.addEventListener('install', (event) => {
@@ -46,10 +46,12 @@ self.addEventListener('sync', (event) => {
 
 // ── Listen for messages from the page to schedule / cancel reminders ──
 let reminderTimer = null;
+let reminderBody = 'Your mindfulness practice is waiting. Even two minutes counts.';
 
 self.addEventListener('message', (event) => {
-  const { type, time } = event.data || {};
+  const { type, time, body } = event.data || {};
   if (type === 'SCHEDULE_REMINDER') {
+    if (body) reminderBody = body;
     scheduleReminder(time);
   } else if (type === 'CANCEL_REMINDER') {
     if (reminderTimer) { clearTimeout(reminderTimer); reminderTimer = null; }
@@ -77,7 +79,7 @@ function scheduleReminder(time) {
 
 function fireNotification() {
   self.registration.showNotification('Still Waters 🌿', {
-    body: 'Your mindfulness practice is waiting. Even two minutes counts.',
+    body: reminderBody,
     icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23f4efe5'/%3E%3Ctext x='50' y='65' font-size='55' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E",
     badge: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='65' font-size='55' text-anchor='middle'%3E%F0%9F%8C%BF%3C/text%3E%3C/svg%3E",
     tag: 'still-waters-daily',
